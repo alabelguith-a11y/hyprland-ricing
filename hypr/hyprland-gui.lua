@@ -10,8 +10,8 @@ hl.config({
         col = {
             active_border = "0xff5fc8d4",
         },
-        gaps_in = 1,
-        gaps_out = 1,
+        gaps_in = 2,
+        gaps_out = 15,
     },
     input = {
         kb_layout = "fr",
@@ -29,10 +29,38 @@ hl.monitor({
     cm = "srgb",
 })
 
+-- Workspaces
+hl.workspace_rule({
+    workspace = "1",
+    layout = "monocle",
+})
+hl.workspace_rule({
+    workspace = "2",
+    layout = "monocle",
+})
+hl.workspace_rule({
+    workspace = "3",
+    layout = "monocle",
+})
+hl.workspace_rule({
+    workspace = "4",
+    layout = "monocle",
+})
+hl.workspace_rule({
+    workspace = "5",
+    layout = "monocle",
+})
+hl.workspace_rule({
+    workspace = "special:magic",
+    layout = "monocle",
+})
+
 -- Keybinds
 hl.unbind("SUPER + Return")
 hl.bind("SUPER + Return", hl.dsp.exec_cmd("kitty"))
-hl.unbind("SUPER + R")
+hl.unbind("SUPER + T")
+hl.bind("SUPER + T", hl.dsp.exec_cmd("~/.config/quickshell/shell-switch.sh ipc settings openPage appearance"))
+hl.unbind("SUPER + D")
 hl.bind("SUPER + D", hl.dsp.exec_cmd("rofi -show drun"))
 hl.unbind("CTRL + D")
 hl.bind("CTRL + D", hl.dsp.exec_cmd("rofi -show combi -modi window,run,combi -combi-modi window,run"))
@@ -86,21 +114,31 @@ hl.unbind("SUPER + SHIFT + 8")
 hl.bind("SUPER + SHIFT + agrave", hl.dsp.window.move({ workspace = 10 }))
 hl.unbind("SUPER + SHIFT + 9")
 hl.bind("SUPER + F", hl.dsp.window.fullscreen())
-hl.unbind("XF86AudioNext")
-hl.bind("F9", hl.dsp.exec_cmd("/home/ka7la/.config/i3/scripts/performance_toggle.sh"))
 hl.unbind("SUPER + mouse_down")
 hl.bind("SUPER + SHIFT + Right", hl.dsp.focus({ workspace = "e+1" }))
 hl.unbind("SUPER + mouse_up")
 hl.bind("SUPER + SHIFT + Left", hl.dsp.focus({ workspace = "e-1" }))
 hl.unbind("SUPER + O")
-hl.bind("SUPER + O", hl.dsp.exec_cmd("qs -p /etc/xdg/quickshell/waybar-qs/shell.qml ipc call power toggle"))
+hl.bind("SUPER + O", hl.dsp.exec_cmd("~/.config/quickshell/shell-switch.sh ipc power toggle"))
 hl.unbind("SUPER + L")
 hl.bind("SUPER + L", hl.dsp.exec_cmd("hyprlock -c .config/hypr/hyprlock.conf"))
 hl.unbind("SUPER + W")
-hl.bind("SUPER + W", hl.dsp.exec_cmd("qs -p /etc/xdg/quickshell/waybar-qs/shell.qml ipc call wallpaper toggle"))
+hl.bind("SUPER + W", hl.dsp.exec_cmd("~/.config/quickshell/shell-switch.sh ipc wallpaper toggle"))
 hl.unbind("SUPER + SHIFT + V")
-hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("qs -p /etc/xdg/quickshell/waybar-qs/shell.qml ipc call clipboard toggle"))
-hl.unbind("XF86AudioPrev")
+hl.bind("SUPER + SHIFT + V", hl.dsp.exec_cmd("~/.config/quickshell/shell-switch.sh ipc clipboard toggle"))
+hl.unbind("SUPER + TAB")
+hl.bind("SUPER + TAB", hl.dsp.window.cycle_next())
+hl.unbind("SUPER + SHIFT + TAB")
+hl.bind("SUPER + SHIFT + TAB", hl.dsp.window.cycle_next())
+hl.unbind("Print")
+hl.bind("Print", hl.dsp.exec_cmd("flameshot gui"))
+hl.unbind("XF86PowerOff")
+hl.bind("XF86PowerOff", hl.dsp.exec_cmd("~/.config/quickshell/shell-switch.sh ipc power toggle"))
+hl.unbind("SUPER + R")
+hl.bind("SUPER + R", hl.dsp.exec_cmd("hyprctl reload && notify-send \"Hyprland\" \"Config reloaded\" -u low -t 2000"))
+hl.bind("SUPER + TAB", hl.dsp.window.cycle_next())
+hl.bind("SUPER + SHIFT + TAB", hl.dsp.window.cycle_next())
+hl.unbind("SUPER + Page_Down")
 hl.bind("SUPER + Page_Down", hl.dsp.exec_cmd("playerctl next"), {
     locked = true,
 })
@@ -128,9 +166,4 @@ hl.unbind("XF86MonBrightnessDown")
 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("~/.config//hypr/scripts/brightnessbar.sh down"), {
     repeating = true,
 })
-
--- Autostart
-hl.on("hyprland.start", function()
-    hl.exec_cmd("qs -p /etc/xdg/quickshell/waybar-qs/shell.qml")
-    hl.exec_cmd("~.config/now-playing.sh")
-end)
+hl.bind("F9", hl.dsp.exec_cmd("~/.config/hypr/scripts/performance_toggle.sh"))

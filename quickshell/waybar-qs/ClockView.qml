@@ -11,6 +11,7 @@ ColumnLayout {
     property date now: new Date()
 
     Layout.fillWidth: true
+    Layout.alignment: Qt.AlignHCenter   // stays centred even when the popup does not stretch it
     spacing: 8
 
     Timer {

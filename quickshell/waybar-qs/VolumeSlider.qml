@@ -1,12 +1,14 @@
 import QtQuick
 
-// Simple draggable slider. Emits moved(v) with v in 0..1; the parent applies it.
+// Simple draggable slider. Emits moved(v) with v in 0..1 while dragging (the parent applies it)
+// and released() when the drag ends.
 Item {
     id: s
 
     property real value: 0
     property bool dimmed: false
     signal moved(real v)
+    signal released()
 
     implicitHeight: 20
 
@@ -40,5 +42,6 @@ Item {
         function setFrom(mx) { s.moved(Math.max(0, Math.min(1, mx / width))); }
         onPressed: mouse => setFrom(mouse.x)
         onPositionChanged: mouse => { if (pressed) setFrom(mouse.x); }
+        onReleased: s.released()
     }
 }

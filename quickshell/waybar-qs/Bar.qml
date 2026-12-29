@@ -1,7 +1,6 @@
-//@ pragma UseQApplication
 // Ryoku-style "islands" bar for Quickshell (Hyprland), with:
 //   - nm-applet network menu     - Bluetooth panel
-//   - power menu                 - settings button (HyprMod)
+//   - power menu                 - settings window (SettingsWindow.qml)
 // Colors, fonts and launched commands live in Theme.qml.
 
 import Quickshell
@@ -16,10 +15,13 @@ import Quickshell.Services.SystemTray
 import Quickshell.Services.UPower
 import QtQuick
 import QtQuick.Layouts
+import "monitors.js" as Mon
 
-ShellRoot {
+Scope {
     id: root
 
+    required property var clipboard   // Clipboard instance from shell.qml
+    required property var settings    // SettingsWindow instance from shell.qml
     property bool powerOpen: false
     property int cpuPct: 0
     property int memPct: 0
@@ -78,7 +80,7 @@ ShellRoot {
     }
 
     // Power menu on every screen; toggle from a keybind with:
-    //   qs -c ryoku-bar ipc call power toggle
+    //   qs -p /etc/xdg/quickshell/waybar-qs/shell.qml ipc call power toggle
     IpcHandler {
         target: "power"
         function toggle(): void { root.powerOpen = !root.powerOpen; }
@@ -169,7 +171,7 @@ ShellRoot {
                     id: wsIsland
                     anchors.centerIn: parent
                     spacing: 6
-                    // ---- Clock ----
+                    // ---- Date ----
                     Lbl {
                         id: dateBtn
                         text: Qt.formatDateTime(clock.date, "ddd d MMM")
@@ -188,25 +190,32 @@ ShellRoot {
                         }
                     }
                     Repeater {
-                        model: Theme.numWorkspaces
+                        // workspaces that live on this screen (settings → Display → Workspaces)
+                        model: Mon.barWorkspaces(root.settings.workspaceMap, bar.modelData.name,
+                                                 Hyprland.monitors.values.map(m => m.name),
+                                                 Hyprland.workspaces.values.map(w => ({ id: w.id, monitor: w.monitor ? w.monitor.name : "" })),
+                                                 Theme.numWorkspaces, root.settings.mainMon)
                         delegate: Rectangle {
                             id: ws
-                            required property int index
-                            readonly property int wsId: index + 1
-                            readonly property bool focused: Hyprland.focusedWorkspace?.id === wsId
+                            required property int modelData
+                            readonly property int wsId: modelData
+                            readonly property var mon: Hyprland.monitorFor(bar.modelData)
+                            // this screen's visible workspace; dimmer when another screen has focus
+                            readonly property bool focused: !!mon && !!mon.activeWorkspace && mon.activeWorkspace.id === wsId
+                            readonly property bool screenFocused: Hyprland.focusedMonitor === mon
                             readonly property bool occupied: Hyprland.workspaces.values.some(w => w.id === wsId)
 
                             implicitHeight: 10
                             implicitWidth: focused ? 28 : 10
                             radius: 5
                             color: focused ? Theme.accent : occupied ? Theme.text : Theme.muted
-                            opacity: focused || occupied ? 1.0 : 0.4
+                            opacity: focused ? (screenFocused ? 1.0 : 0.6) : occupied ? 1.0 : 0.4
                             Behavior on implicitWidth { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                             MouseArea {
                                 anchors.fill: parent
                                 anchors.margins: -4
-                                onClicked: Hyprland.dispatch("workspace " + ws.wsId)
+                                onClicked: Hyprland.dispatch("hl.dsp.focus({workspace=" + ws.wsId + "})")   // Lua-config dispatcher syntax
                             }
                         }
                     }
@@ -271,19 +280,19 @@ ShellRoot {
                             }
                         }
                     }
-                            // ---- Clipboard ----
+                    // ---- Clipboard ----
                     Lbl {
                         text: "\uf0ea"
                         font.pixelSize: 16
-                        MouseArea { anchors.fill: parent; onClicked: clipboard.open = !clipboard.open }
+                        MouseArea { anchors.fill: parent; onClicked: root.clipboard.open = !root.clipboard.open }
                     }
-                                        // ---- Notifications ----
+                    // ---- Notifications ----
                     Lbl {
                         id: bellBtn
                         text: (NotifStore.dnd ? "\uf1f6" : "\uf0f3") + (NotifStore.unread > 0 ? " " + NotifStore.unread : "")
                         color: NotifStore.unread > 0 ? Theme.accent : Theme.text
                         font.pixelSize: 16
-                    
+
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.LeftButton | Qt.RightButton
@@ -292,7 +301,7 @@ ShellRoot {
                                 else notifPop.toggle();
                             }
                         }
-                    
+
                         PopupPanel {
                             id: notifPop
                             target: bellBtn
@@ -301,6 +310,18 @@ ShellRoot {
                             NotificationList {}
                         }
                     }
+                    Lbl {
+                        id: idleBtn
+                        text: Idle.active ? "\udb81\udcb2" : "\udb81\udcb3"   // sleep / sleep-off
+                        color: Idle.active ? Theme.text : Theme.muted
+                        font.pixelSize: 16
+
+                        MouseArea {
+                            anchors.fill: parent
+                            onClicked: Idle.toggle()
+                        }
+                    }
+
                     // ---- CPU / RAM ----
                     Lbl { text: "\uf2db " + root.cpuPct + "%"; color: root.cpuPct > 85 ? Theme.warn : Theme.text }
                     Lbl { text: "\uefc5 " + root.memPct + "%"; color: root.memPct > 85 ? Theme.warn : Theme.text }
@@ -349,107 +370,7 @@ ShellRoot {
                             id: btPop
                             target: btBtn
                             panelWidth: 300
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Lbl { text: "Bluetooth"; font.bold: true; Layout.fillWidth: true }
-                                Rectangle {   // on/off switch
-                                    implicitWidth: 40; implicitHeight: 20; radius: 10
-                                    color: btBtn.adapter && btBtn.adapter.enabled ? Theme.accent : Theme.muted
-                                    Rectangle {
-                                        width: 16; height: 16; radius: 8; y: 2
-                                        x: btBtn.adapter && btBtn.adapter.enabled ? 22 : 2
-                                        color: "#131313"
-                                        Behavior on x { NumberAnimation { duration: 120 } }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: if (btBtn.adapter) btBtn.adapter.enabled = !btBtn.adapter.enabled
-                                    }
-                                }
-                            }
-
-                            Lbl {
-                                visible: !btBtn.adapter
-                                text: "No Bluetooth adapter found"
-                                color: Theme.muted
-                            }
-
-                            Repeater {
-                                model: btBtn.adapter ? btBtn.adapter.devices : null
-                                delegate: Rectangle {
-                                    id: dev
-                                    required property var modelData
-                                    visible: modelData.paired || modelData.connected
-                                             || (btBtn.adapter && btBtn.adapter.discovering)
-                                    Layout.fillWidth: true
-                                    implicitHeight: 34
-                                    radius: 6
-                                    color: devMouse.containsMouse ? Theme.hover : "transparent"
-
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        Lbl {
-                                            text: dev.modelData.name || dev.modelData.address
-                                            elide: Text.ElideRight
-                                            Layout.fillWidth: true
-                                            color: dev.modelData.connected ? Theme.accent : Theme.text
-                                        }
-                                        Lbl {
-                                            color: Theme.muted
-                                            text: (dev.modelData.batteryAvailable
-                                                   ? Math.round(dev.modelData.battery * 100) + "%  " : "")
-                                                  + (dev.modelData.connected ? "connected"
-                                                     : dev.modelData.paired ? "paired" : "new")
-                                        }
-                                    }
-                                    MouseArea {
-                                        id: devMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        onClicked: {
-                                            if (!dev.modelData.paired) dev.modelData.pair();
-                                            else dev.modelData.connected = !dev.modelData.connected;
-                                        }
-                                    }
-                                }
-                            }
-
-                            RowLayout {
-                                Layout.fillWidth: true
-                                spacing: 8
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 30; radius: 6
-                                    color: scanMouse.containsMouse ? Theme.hover : "transparent"
-                                    border.color: Theme.border
-                                    Lbl {
-                                        anchors.centerIn: parent
-                                        text: btBtn.adapter && btBtn.adapter.discovering ? "Stop scan" : "Scan"
-                                    }
-                                    MouseArea {
-                                        id: scanMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        onClicked: if (btBtn.adapter) btBtn.adapter.discovering = !btBtn.adapter.discovering
-                                    }
-                                }
-                                Rectangle {
-                                    Layout.fillWidth: true
-                                    implicitHeight: 30; radius: 6
-                                    color: mgrMouse.containsMouse ? Theme.hover : "transparent"
-                                    border.color: Theme.border
-                                    Lbl { anchors.centerIn: parent; text: "Manager" }
-                                    MouseArea {
-                                        id: mgrMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        onClicked: { btPop.visible = false; Quickshell.execDetached(Theme.btManagerCmd); }
-                                    }
-                                }
-                            }
+                            BluetoothPanel { onDone: btPop.close() }
                         }
                     }
 
@@ -472,7 +393,7 @@ ShellRoot {
                             }
                             onWheel: wheel => {
                                 if (!volBtn.audio) return;
-                                const step = wheel.angleDelta.y > 0 ? 0.05 : -0.05;
+                                const step = wheel.angleDelta.y / 120 * 0.05;   // 5% per mouse notch, proportional on touchpads
                                 volBtn.audio.volume = Math.max(0, Math.min(1, volBtn.audio.volume + step));
                             }
                         }
@@ -481,100 +402,7 @@ ShellRoot {
                             id: volPop
                             target: volBtn
                             panelWidth: 300
-
-                            // Output
-                            RowLayout {
-                                Layout.fillWidth: true
-                                Lbl {
-                                    text: volBtn.audio && volBtn.audio.muted ? "\uf026" : "\uf028"
-                                    color: volBtn.audio && volBtn.audio.muted ? Theme.muted : Theme.accent
-                                    Layout.preferredWidth: 20
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: if (volBtn.audio) volBtn.audio.muted = !volBtn.audio.muted
-                                    }
-                                }
-                                VolumeSlider {
-                                    Layout.fillWidth: true
-                                    value: volBtn.audio ? volBtn.audio.volume : 0
-                                    dimmed: volBtn.audio ? volBtn.audio.muted : true
-                                    onMoved: v => { if (volBtn.audio) { volBtn.audio.volume = v; volBtn.audio.muted = false; } }
-                                }
-                                Lbl { text: volBtn.pct + "%"; color: Theme.muted; Layout.preferredWidth: 38; horizontalAlignment: Text.AlignRight }
-                            }
-
-                            // Microphone
-                            RowLayout {
-                                Layout.fillWidth: true
-                                readonly property var mic: Pipewire.defaultAudioSource?.audio ?? null
-                                visible: mic !== null
-                                Lbl {
-                                    text: parent.mic && parent.mic.muted ? "\uf131" : "\uf130"
-                                    color: parent.mic && parent.mic.muted ? Theme.muted : Theme.accent
-                                    Layout.preferredWidth: 20
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        onClicked: if (parent.parent.mic) parent.parent.mic.muted = !parent.parent.mic.muted
-                                    }
-                                }
-                                VolumeSlider {
-                                    Layout.fillWidth: true
-                                    value: parent.mic ? parent.mic.volume : 0
-                                    dimmed: parent.mic ? parent.mic.muted : true
-                                    onMoved: v => { if (parent.mic) { parent.mic.volume = v; parent.mic.muted = false; } }
-                                }
-                                Lbl {
-                                    text: (parent.mic ? Math.round(parent.mic.volume * 100) : 0) + "%"
-                                    color: Theme.muted
-                                    Layout.preferredWidth: 38
-                                    horizontalAlignment: Text.AlignRight
-                                }
-                            }
-
-                            // Output device picker
-                            Lbl { text: "Output"; color: Theme.muted; font.pixelSize: 11 }
-                            Repeater {
-                                model: Pipewire.nodes.values.filter(n => n.audio && n.isSink && !n.isStream)
-                                delegate: Rectangle {
-                                    id: sinkRow
-                                    required property var modelData
-                                    readonly property bool current: Pipewire.defaultAudioSink === modelData
-                                    Layout.fillWidth: true
-                                    implicitHeight: 30
-                                    radius: 6
-                                    color: sinkMouse.containsMouse ? Theme.hover : "transparent"
-                                    Lbl {
-                                        anchors.fill: parent
-                                        anchors.leftMargin: 8
-                                        anchors.rightMargin: 8
-                                        elide: Text.ElideRight
-                                        text: (sinkRow.current ? "\uf00c  " : "     ")
-                                              + (sinkRow.modelData.description || sinkRow.modelData.name)
-                                        color: sinkRow.current ? Theme.accent : Theme.text
-                                    }
-                                    MouseArea {
-                                        id: sinkMouse
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        onClicked: Pipewire.preferredDefaultAudioSink = sinkRow.modelData
-                                    }
-                                }
-                            }
-
-                            // Open full mixer
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 30; radius: 6
-                                color: mixMouse.containsMouse ? Theme.hover : "transparent"
-                                border.color: Theme.border
-                                Lbl { anchors.centerIn: parent; text: "Mixer" }
-                                MouseArea {
-                                    id: mixMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    onClicked: { volPop.visible = false; Quickshell.execDetached(Theme.mixerCmd); }
-                                }
-                            }
+                            AudioPanel { onDone: volPop.close() }
                         }
                     }
 
@@ -588,13 +416,17 @@ ShellRoot {
                         color: pct <= 15 && !charging ? Theme.warn : Theme.text
                     }
 
-                    // ---- Settings (HyprMod) ----
+                    // ---- Settings window (right click = HyprMod) ----
                     Lbl {
                         text: "\uf013"
                         font.pixelSize: 16
                         MouseArea {
                             anchors.fill: parent
-                            onClicked: Quickshell.execDetached(Theme.settingsCmd)
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: mouse => {
+                                if (mouse.button === Qt.RightButton) Quickshell.execDetached(Theme.settingsCmd);
+                                else root.settings.open = !root.settings.open;
+                            }
                         }
                     }
 

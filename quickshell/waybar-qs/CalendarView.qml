@@ -13,6 +13,7 @@ ColumnLayout {
     function shift(n) { shown = new Date(shown.getFullYear(), shown.getMonth() + n, 1); }
 
     Layout.fillWidth: true
+    Layout.alignment: Qt.AlignHCenter   // stays centred even when the popup does not stretch it
     spacing: 8
 
     // header: < Month Year >

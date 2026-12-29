@@ -5,7 +5,7 @@ import Quickshell.Services.Notifications
 import QtQuick
 
 // The one notification server for the whole shell, plus history and Do-Not-Disturb.
-// Stop any other daemon (mako, dunst, the old Notification.qml) so only this one owns the bus name.
+// Stop any other daemon (mako, dunst) so only this one owns the bus name. Popups: NotificationPopups.qml.
 Singleton {
     id: store
 

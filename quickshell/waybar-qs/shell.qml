@@ -1,8 +1,10 @@
+//@ pragma UseQApplication
 import Quickshell
 
 ShellRoot {
     Clipboard { id: clipboard }
-    Notification {}
-    Wallpaper {}
-    Bar {}
+    NotificationPopups {}
+    Wallpaper { id: wallpaper }
+    SettingsWindow { id: settings; wallpaper: wallpaper }
+    Bar { clipboard: clipboard; settings: settings }
 }

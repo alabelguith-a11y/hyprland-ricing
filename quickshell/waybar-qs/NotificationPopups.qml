@@ -11,16 +11,16 @@ import QtQuick.Layouts
 Scope {
     id: root
 
-    // ---- palette (change colors here) ----
-    readonly property color cBg:      "#cc0a1222"   // card background (alpha in the color, not `opacity`)
-    readonly property color cBorder:  "#5fc8d4"
+    // ---- palette (change colors here; a theme picked in the island comes first) ----
+    readonly property color cBg:      Theme.themed ? Theme.bg : "#cc0a1222"   // card background (alpha in the color, not `opacity`)
+    readonly property color cBorder:  Theme.themed ? Theme.accent : "#5fc8d4"
     readonly property color cCrit:    "#f38ba8"
-    readonly property color cTitle:   "#d3e3ef"
-    readonly property color cBody:    "#a6b8c8"
-    readonly property color cTrack:   "#1f3452"
-    readonly property color cButton:  "#14213a"
+    readonly property color cTitle:   Theme.themed ? Theme.text : "#d3e3ef"
+    readonly property color cBody:    Theme.themed ? Theme.muted : "#a6b8c8"
+    readonly property color cTrack:   Theme.themed ? Theme.p.surface : "#1f3452"
+    readonly property color cButton:  Theme.themed ? Theme.p.surface : "#14213a"
     readonly property int   cardWidth: 360
-    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    readonly property string fontFamily: Theme.fontFamily
     readonly property int   fallbackTimeout: 5      // seconds, when the sender gives none
     readonly property int   maxTimeout: 5         // hard cap in seconds, applies to every notification
     readonly property bool  pauseOnHover: false     // true = hovering keeps the card (can exceed the cap)
@@ -34,7 +34,9 @@ Scope {
         color: "transparent"
         implicitWidth: root.cardWidth
         implicitHeight: list.implicitHeight
-        visible: list.implicitHeight > 0
+        // decide from the data, not list.implicitHeight: a hidden window never lays out its list, so that stays 0 forever
+        visible: NotifStore.server.trackedNotifications.values.some(n =>
+            !NotifStore.dnd || n.appName === "VolumeOSD" || n.appName === "BrightnessOSD")
 
         ColumnLayout {
             id: list

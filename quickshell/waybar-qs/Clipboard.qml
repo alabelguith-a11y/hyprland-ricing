@@ -1,9 +1,8 @@
 // Clipboard history for Quickshell (text + images), built on cliphist + wl-clipboard.
 //
 // Needs:  sudo pacman -S cliphist wl-clipboard
-// Use:    put  Clipboard { id: clipboard }  inside ShellRoot (Bar.qml), then
-//         toggle with  clipboard.open = !clipboard.open  (bar icon) or
-//         qs -p <path to Bar.qml> ipc call clipboard toggle   (keybind)
+// Use:    loaded from shell.qml; toggle with the bar icon or (keybind)
+//         qs -p /etc/xdg/quickshell/waybar-qs/shell.qml ipc call clipboard toggle
 //
 // Keys: type to search · ↑ ↓ move · Enter copy · Ctrl+D delete entry · Esc close
 // Picking an entry puts it back on the clipboard; paste it with Ctrl+V as usual.

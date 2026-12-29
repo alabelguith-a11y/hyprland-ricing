@@ -1,0 +1,11 @@
+{
+    "Island Black":     { "bg": "#000000", "surface": "#1c1c1e", "fg": "#ffffff", "muted": "#8e8e93", "accent": "#0a84ff", "kitty": "Modus Vivendi", "ghostty": "Modus Vivendi" },
+    "Catppuccin Mocha": { "bg": "#1e1e2e", "surface": "#313244", "fg": "#cdd6f4", "muted": "#a6adc8", "accent": "#cba6f7", "kitty": "Catppuccin-Mocha", "ghostty": "Catppuccin Mocha" },
+    "Tokyo Night":      { "bg": "#1a1b26", "surface": "#24283b", "fg": "#c0caf5", "muted": "#9aa5ce", "accent": "#7aa2f7", "kitty": "Tokyo Night", "ghostty": "TokyoNight" },
+    "Gruvbox":          { "bg": "#282828", "surface": "#3c3836", "fg": "#ebdbb2", "muted": "#bdae93", "accent": "#fabd2f", "kitty": "Gruvbox Dark", "ghostty": "Gruvbox Dark" },
+    "Nord":             { "bg": "#2e3440", "surface": "#3b4252", "fg": "#eceff4", "muted": "#a9b8cc", "accent": "#88c0d0", "kitty": "Nord", "ghostty": "Nord" },
+    "Rosé Pine":        { "bg": "#191724", "surface": "#26233a", "fg": "#e0def4", "muted": "#908caa", "accent": "#ebbcba", "kitty": "Rosé Pine", "ghostty": "Rose Pine" },
+    "Dracula":          { "bg": "#282a36", "surface": "#44475a", "fg": "#f8f8f2", "muted": "#adb5cb", "accent": "#bd93f9", "kitty": "Dracula", "ghostty": "Dracula" },
+    "Everforest":       { "bg": "#2d353b", "surface": "#3d484d", "fg": "#d3c6aa", "muted": "#adb8ae", "accent": "#a7c080", "kitty": "Everforest Dark Hard", "ghostty": "Everforest Dark Hard" },
+    "Kanagawa":         { "bg": "#1f1f28", "surface": "#2a2a37", "fg": "#dcd7ba", "muted": "#a6a69c", "accent": "#7e9cd8", "kitty": "Kanagawa", "ghostty": "Kanagawa Wave" }
+}

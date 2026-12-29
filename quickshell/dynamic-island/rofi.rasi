@@ -1,0 +1,62 @@
+/* Rofi as the open island: the place, width and corners of its clipboard history (Clipboard.qml).
+   apply-theme.sh has rofi load this while the island runs, and sets bg, surface, fg, muted, accent, here and edge.
+   Keep it to one string per line: rofi reads from the first quote on a line to the last. */
+configuration {
+    combi-hide-mode-prefix: true;   /* the names of the modes are icons here */
+    display-drun: "";               /* Material Symbols: apps */
+    display-filebrowser: "";        /* folder */
+    display-run: "";                /* terminal */
+    display-recursivebrowser: "";   /* manage_search */
+    display-window: "";             /* select_window */
+    display-combi: "";              /* stacks */
+    display-calc: "";               /* calculate */
+    display-emoji: "";              /* mood */
+}
+* {
+    background-color: transparent;
+    text-color: @fg;
+    spacing: 0px;   /* rofi's own default is 2px */
+    font: "Geist Medium 13px";
+}
+window { fullscreen: true; }   /* only a full-screen window may cover the pill */
+mainbox { orientation: horizontal; children: [ button-out, column, button-out ]; }
+column { expand: false; width: 480px; children: [ panel, button-out ]; }
+panel, error-message { expand: false; margin: 4px 0px 0px; padding: 16px; border: 1px; border-color: @edge; border-radius: 30px; background-color: @bg; }
+panel { children: [ head, message, listview ]; }
+error-message { margin: 4px calc( 50% - 240px ); }
+head { expand: false; orientation: horizontal; spacing: 8px; children: [ inputbar, mode-switcher ]; }
+inputbar { expand: true; padding: 6px 14px 6px 8px; spacing: 8px; border-radius: 18px; background-color: @surface; children: [ textbox-search, entry, num-filtered-rows ]; }
+textbox-search {
+    expand: false;
+    str: "";
+    font: "Material Symbols Rounded Medium 20px";
+    text-color: @muted;
+}
+prompt {
+    font: "Geist Medium 14px";
+    vertical-align: 0.5; text-color: @muted;
+}
+num-filtered-rows { expand: false; vertical-align: 0.5; text-color: @muted; }   /* the number also makes rofi fit the list to the results */
+entry {
+    font: "Geist Medium 14px";
+    placeholder: "Search";
+    placeholder-color: @muted; vertical-align: 0.5; cursor: text;
+}
+mode-switcher { expand: false; spacing: 2px; }
+button {
+    font: "Material Symbols Rounded Medium 20px";
+    padding: 6px 8px; border-radius: 18px; text-color: @muted; cursor: pointer;
+}
+button selected { background-color: @here; text-color: @accent; }
+button-out { action: "kb-cancel"; cursor: default; }   /* everything around the panel is a button that closes it */
+message { margin: 10px 0px 0px; padding: 10px 14px; border-radius: 14px; background-color: @surface; }
+listview { expand: false; lines: 8; margin: 10px 0px 0px; spacing: 2px; fixed-height: false; }
+element { padding: 7px 12px; spacing: 12px; border-radius: 14px; cursor: pointer; }
+element selected { background-color: @here; }
+element active, element selected active { text-color: @accent; }   /* the window you are in */
+element-icon { size: 24px; cursor: inherit; }
+element-text { vertical-align: 0.5; text-color: inherit; cursor: inherit; highlight: bold; }
+@media (enabled: DMENU) {
+    head { children: [ inputbar ]; }
+    inputbar { padding: 9px 14px; children: [ prompt, entry, num-filtered-rows ]; }
+}

@@ -1,12 +1,11 @@
 // Wallpaper picker + renderer for Quickshell.
 //
-//  - Draws the wallpaper itself (crossfade) on every screen. Your choice is saved to
-//    `stateFile` and restored on start (first image / random if nothing was saved yet).
+//  - Draws the wallpaper itself (crossfade) on every screen. Every theme has its own folder and remembers your choice,
+//    shared with the dynamic island (first image / random if nothing was saved yet).
 //  - A full-screen carousel lists every image in `wallDir`; scroll, pick, apply.
 //
-// Use inside your bar:   Wallpaper {}            (put it inside ShellRoot in Bar.qml)
-// Or standalone:         qs -p Wallpaper.qml
-// Open the picker:       qs -p <path to Bar.qml or Wallpaper.qml> ipc call wallpaper toggle
+// Loaded from shell.qml.
+// Open the picker:       qs -p /etc/xdg/quickshell/waybar-qs/shell.qml ipc call wallpaper toggle
 //
 // Keys in the picker: ← → (or scroll wheel) browse · Enter / click = apply · R = random · Esc = close
 
@@ -16,71 +15,73 @@ import Quickshell.Wayland
 import Qt.labs.folderlistmodel
 import QtQuick
 import QtQuick.Layouts
+import "walls.js" as Walls
 
 Scope {
     id: root
 
     // ---------------- settings ----------------
-    property string wallDir: Quickshell.env("HOME") + "/Pictures/Wallpapers"
+    property string wallDir: Quickshell.env("HOME") + "/Pictures/Wallpapers" + (Theme.name ? "/" + Theme.name : "")
     property bool renderBackground: true   // false if swww/awww/hyprpaper already draws your wallpaper
     property var applyCmd: []              // optional, path is appended, e.g. ["awww", "img"]
     property var postCmd: []               // optional hook after applying, e.g. ["matugen", "image"]
     property bool rememberChoice: true     // save the chosen wallpaper and restore it on start
-    property string stateFile: Quickshell.env("HOME") + "/.local/state/qs-wallpaper"
+    property string stateFile: Quickshell.env("HOME") + "/.local/state/qs-wallpaper"   // used while there is no theme
     property bool randomOnStart: false     // when nothing is saved: false = first image, true = random
     property bool writeLockConf: true      // also write a hyprlock include file (see lockConf)
     property string lockConf: Quickshell.env("HOME") + "/.local/state/qs-wallpaper.conf"
 
-    readonly property color cAccent: "#ffade4"
-    readonly property color cText:   "#e6e1e3"
-    readonly property color cMuted:  "#8f8a90"
-    readonly property string fontFamily: "JetBrainsMono Nerd Font"
+    readonly property color cAccent: Theme.themed ? Theme.accent : "#ffade4"
+    readonly property color cText:   Theme.text
+    readonly property color cMuted:  Theme.muted
+    readonly property string fontFamily: Theme.fontFamily
     // ------------------------------------------
 
     property string current: ""   // absolute path of the active wallpaper
     property bool open: false
-    property bool stateChecked: false   // saved choice has been read (or there is none)
-    onStateCheckedChanged: pickDefault()
-
-    Component.onCompleted: {
-        console.log("wallpaper: loaded, dir =", wallDir);
-        if (!rememberChoice) stateChecked = true;
-    }
+    readonly property string pick: !rememberChoice ? "" : Theme.name ? Theme.picks[Theme.name] ?? "" : saved.text().trim()
+    onPickChanged: settle()
 
     // hyprlock can't run shell commands, so we give it a file to `source` that defines $wallpaper
     function writeLock(path) {
         if (!writeLockConf || !path) return;
         console.log("wallpaper: writing", lockConf, "->", path);
         Quickshell.execDetached(["sh", "-c",
-            "mkdir -p \"$(dirname \"$1\")\" && printf '$wallpaper = %s\\n' \"$2\" > \"$1\"", "sh", lockConf, path]);
+            "mkdir -p \"$(dirname \"$1\")\" && printf '$wallpaper = %s\\n' \"$2\" > \"$1\"", "sh", lockConf, path.replace(/#/g, "##")]);
     }
 
-    onCurrentChanged: writeLock(current)
+    onCurrentChanged: {
+        writeLock(current);
+        if (!current) return;
+        if (applyCmd.length > 0) Quickshell.execDetached(applyCmd.concat([current]));
+        if (postCmd.length > 0)  Quickshell.execDetached(postCmd.concat([current]));
+    }
 
     function save(path) {
         if (!rememberChoice) return;
+        if (Theme.name) { Theme.setPick(path); return; }
         console.log("wallpaper: saving", stateFile, "->", path);
         Quickshell.execDetached(["sh", "-c",
             'mkdir -p "$(dirname "$1")" && printf %s "$2" > "$1"', "sh", stateFile, path]);
     }
 
-    // used when nothing was saved
-    function pickDefault() {
-        if (stateChecked && current === "" && walls.status === FolderListModel.Ready && walls.count > 0)
-            current = walls.get(randomOnStart ? Math.floor(Math.random() * walls.count) : 0, "filePath");
+    // the right image for this folder: after a start, a new theme, a pick, or when files come and go
+    function settle() {
+        if (walls.status !== FolderListModel.Ready) return;
+        const paths = Array.from({ length: walls.count }, (_, i) => walls.get(i, "filePath"));
+        current = Walls.choose(paths, wallDir, pick, current, randomOnStart) ?? current;
     }
 
     function apply(path) {
         if (!path) return;
         current = path;
         save(path);
-        if (applyCmd.length > 0) Quickshell.execDetached(applyCmd.concat([path]));
-        if (postCmd.length > 0)  Quickshell.execDetached(postCmd.concat([path]));
         open = false;
     }
 
-    function randomPick() {
-        if (walls.count > 0) apply(walls.get(Math.floor(Math.random() * walls.count), "filePath"));
+    function randomPick() {   // any but the current one
+        const n = walls.count;
+        if (n > 1) apply(walls.get((walls.indexOf(Theme.url(current)) + 1 + Math.floor(Math.random() * (n - 1))) % n, "filePath"));
     }
 
     function syncIndex() {
@@ -90,12 +91,7 @@ Scope {
         list.currentIndex = 0;
     }
 
-    // saved wallpaper
-    FileView {
-        path: root.rememberChoice ? root.stateFile : ""
-        onLoaded: { root.current = text().trim(); root.stateChecked = true; }
-        onLoadFailed: { root.stateChecked = true; root.pickDefault(); }
-    }
+    FileView { id: saved; path: root.stateFile; blockLoading: true; printErrors: false; watchChanges: true; onFileChanged: reload() }
 
     // every image in the folder
     FolderListModel {
@@ -105,8 +101,8 @@ Scope {
         caseSensitive: false
         showDirs: false
         showDotAndDotDot: false
-        onCountChanged: if (root.open) root.syncIndex()
-        onStatusChanged: root.pickDefault()
+        onCountChanged: { root.settle(); if (root.open) root.syncIndex(); }
+        onStatusChanged: root.settle()
     }
 
     IpcHandler {
@@ -130,9 +126,9 @@ Scope {
             exclusionMode: ExclusionMode.Ignore
             WlrLayershell.layer: WlrLayer.Background
             WlrLayershell.namespace: "qs-wallpaper"
-            color: "black"
+            color: Theme.p.bg
 
-            function load() { fade.source = root.current !== "" ? "file://" + root.current : ""; }
+            function load() { fade.source = Theme.url(root.current); if (!root.current) base.source = ""; }   // an empty folder: the color of the theme
             Component.onCompleted: load()
             Connections { target: root; function onCurrentChanged() { bg.load(); } }
 
@@ -205,7 +201,7 @@ Scope {
 
                 Text {
                     Layout.alignment: Qt.AlignHCenter
-                    text: "Wallpaper"
+                    text: Theme.name ? Theme.name + " wallpapers" : "Wallpaper"
                     color: root.cAccent
                     font { family: root.fontFamily; pixelSize: 22; bold: true }
                 }

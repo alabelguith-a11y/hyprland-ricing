@@ -21,6 +21,8 @@ Theme-related settings are organized around the Quickshell configuration and are
 
 ## Quickshell
 
+There are two shells to choose from: a dynamic island (`quickshell/dynamic-island`) and a bar (`quickshell/waybar-qs`).
+
 Quickshell provides the graphical layer of the setup. It is used for the desktop experience surrounding Hyprland, including the shell and its interactive UI elements.
 
 Typical responsibilities of the Quickshell configuration include:
@@ -75,7 +77,7 @@ This configuration aims to be:
 1. Install Hyprland, Quickshell, Kitty, and the other dependencies used by your system.
 2. Back up your existing configuration files.
 3. Clone this repository.
-4. Copy or link the relevant configuration files into your user configuration directory, usually `~/.config/`.
+4. Copy or link the relevant configuration files into your user configuration directory, usually `~/.config/`. The bar goes somewhere else: `details.md` lists the place of each folder.
 5. Start Quickshell and Hyprland, then open Kitty to verify that the theme is applied consistently.
 6. Use the Hyprland GUI configuration to adjust compositor settings to your hardware and workflow.
 

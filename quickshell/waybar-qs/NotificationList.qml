@@ -4,13 +4,16 @@ import QtQuick.Layouts
 
 // Notification history. Put inside a PopupPanel (it scrolls when long).
 ColumnLayout {
+    id: list
+    property string heading: "Notifications"
+
     Layout.fillWidth: true
     spacing: 8
 
     RowLayout {
         Layout.fillWidth: true
         spacing: 12
-        Lbl { text: "Notifications"; font.bold: true; Layout.fillWidth: true }
+        Lbl { text: list.heading; font.bold: true; Layout.fillWidth: true }
 
         Lbl {   // Do Not Disturb
             text: (NotifStore.dnd ? "\uf1f6" : "\uf0f3") + "  DND"

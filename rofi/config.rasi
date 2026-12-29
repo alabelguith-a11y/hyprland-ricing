@@ -1,0 +1,62 @@
+/* Rofi in the look of the bar (waybar-qs): the size, frame, rows and colors of its clipboard window.
+   Keep it to one string per line: rofi reads from the first quote on a line to the last. */
+configuration {
+    modes: "drun,filebrowser,run,recursivebrowser";
+    show-icons: true;
+    drun-display-format: "{name}";
+    window-format: "{w} · {c} · {t}";
+    combi-hide-mode-prefix: true;
+    display-drun: "  Apps";
+    display-filebrowser: "  Files";
+    display-run: "  Commands";
+    display-recursivebrowser: "  Find files";
+    display-window: "  Windows";
+    display-combi: "  All";
+    display-calc: "  Calculator";
+    display-emoji: "  Emoji";
+}
+@theme "/dev/null"   /* without it, rofi's own light theme shows through */
+* {   /* the bar's own colors: /etc/xdg/quickshell/waybar-qs/Theme.qml */
+    glass: #131313f0; line: #ffffff33; hover: #ffffff22; fg: #e6e1e3; muted: #8f8a90; accent: #5fc7d3; warn: #f38ba8;
+    background-color: transparent;
+    text-color: @fg;
+    spacing: 0px;   /* rofi's own default is 2px */
+    font: "JetBrainsMono Nerd Font 13px";
+}
+window { fullscreen: true; background-color: #00000099; }   /* dims the whole screen, as the bar's own windows do */
+mainbox { orientation: horizontal; children: [ button-out, column, button-out ]; }
+column { expand: false; width: 560px; children: [ icon-out, panel, icon-out ]; }
+panel, error-message { padding: 14px; spacing: 10px; border: 1px; border-color: @line; border-radius: 12px; background-color: @glass; }
+panel { children: [ mode-switcher, inputbar, message, listview, textbox-keys ]; }
+error-message { expand: false; margin: 80px calc( 50% - 280px ); }
+mode-switcher { spacing: 4px; }
+button { padding: 8px 10px; border: 1px; border-color: transparent; border-radius: 8px; text-color: @muted; cursor: pointer; }
+button selected { background-color: @hover; border-color: @accent; text-color: @accent; }
+button-out, icon-out { action: "kb-cancel"; cursor: default; }   /* everything around the panel is a button that closes it */
+icon-out { expand: false; size: calc( ( 50% - 280px ) max 40px ); }   /* an icon can have a fixed height, a button cannot */
+inputbar { padding: 10px; spacing: 10px; border: 1px; border-color: @line; border-radius: 8px; background-color: @hover; children: [ entry, num-filtered-rows ]; }
+prompt { text-color: @accent; }
+num-filtered-rows { expand: false; text-color: @muted; }
+entry {
+    placeholder: "Type to search…";
+    placeholder-color: @muted; cursor: text;
+}
+message { padding: 10px; border: 1px; border-color: @line; border-radius: 8px; }
+listview { spacing: 4px; }
+element { padding: 7px 8px; spacing: 10px; border: 1px; border-color: transparent; border-radius: 8px; cursor: pointer; }
+element selected { background-color: @hover; border-color: @accent; }
+element active, element selected active { text-color: @accent; }   /* the window you are in */
+element urgent, element selected urgent { text-color: @warn; }
+element-icon { size: 24px; cursor: inherit; }
+element-text { vertical-align: 0.5; text-color: inherit; cursor: inherit; highlight: bold; }
+textbox-keys {
+    expand: false;
+    str: "↑ ↓  move   ·   Enter  open   ·   Shift+← →  switch   ·   Esc  close";
+    font: "JetBrainsMono Nerd Font 11px";
+    text-color: @muted; horizontal-align: 0.5;
+}
+@media (enabled: DMENU) {
+    panel { children: [ inputbar, message, listview ]; }
+    inputbar { children: [ prompt, entry, num-filtered-rows ]; }
+}
+?import "island-theme.rasi"   /* the colors of the theme you picked in the island; while the island runs, its shape too */
