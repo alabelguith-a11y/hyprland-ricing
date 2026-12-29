@@ -9,7 +9,7 @@ The config files of one Hyprland desktop, as they run on the computer. There are
 | Here | On the computer | What it is |
 |---|---|---|
 | `quickshell/dynamic-island/` | `~/.config/quickshell/dynamic-island/` | The dynamic island. Its `README.md` covers using it, its `details.md` how it works |
-| `quickshell/waybar-qs/` | `/etc/xdg/quickshell/waybar-qs/` | The bar, see its `details.md`. Not in `~/.config`: `shell-switch.sh` looks for it in `/etc/xdg` |
+| `quickshell/waybar-qs/` | `/etc/xdg/quickshell/waybar-qs/` | The bar, see its `details.md`. `~/.config/quickshell/waybar-qs` is only a link to it, so there is one copy. Start it with `shell-switch.sh`, which knows it by the path in `/etc/xdg` |
 | `quickshell/shell-switch.sh` | `~/.config/quickshell/shell-switch.sh` | A link into the island's folder. Starts one shell, stops the other, and hands your keys to the one that runs |
 | `hypr/` | `~/.config/hypr/` | Hyprland (`hyprland.lua`, and `hyprland-gui.lua` from HyprMod), hyprlock, hypridle, the battery warning, and the scripts behind the volume, brightness and performance keys |
 | `rofi/config.rasi` | `~/.config/rofi/config.rasi` | The launcher |
